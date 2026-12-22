@@ -47,8 +47,11 @@ async function sbAuth(path, body) {
   return data;
 }
 
+<<<<<<< HEAD
 const PAYPAL_EMAIL = "trumpmastermuenchen@outlook.de";
 
+=======
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
 const SESSION_KEY = "signal-supabase-session";
 
 /* ------------------------------------------------------------------ */
@@ -196,6 +199,7 @@ function AuthModal({ mode, setMode, onClose, onLogin, onSignup, error, busy }) {
 /*  Event card + browse view                                           */
 /* ------------------------------------------------------------------ */
 
+<<<<<<< HEAD
 // Returns the number in international format (e.g. +4915112345678), or null if invalid.
 function normalizeWhatsapp(value) {
   const n = value.replace(/\(0\)/g, "").replace(/[\s\-().]/g, "").replace(/^00/, "+");
@@ -224,6 +228,14 @@ function ParticipantsModal({ ev, initial = [], initialWhatsapp = "", editing = f
       setError(`Couldn't save your registration: ${e.message}`);
     }
   };
+=======
+function ParticipantsModal({ ev, initial = [], onClose, onSubmit, busy }) {
+  const [names, setNames] = useState(initial.length ? initial : [""]);
+  const updateName = (i, v) => setNames((prev) => prev.map((n, idx) => (idx === i ? v : n)));
+  const addRow = () => setNames((prev) => [...prev, ""]);
+  const removeRow = (i) => setNames((prev) => prev.filter((_, idx) => idx !== i));
+  const submit = () => onSubmit(names.map((n) => n.trim()).filter(Boolean));
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
 
   return (
     <Modal onClose={onClose}>
@@ -235,6 +247,7 @@ function ParticipantsModal({ ev, initial = [], initialWhatsapp = "", editing = f
         <button onClick={onClose} style={{ color: TOKENS.textDim }}><X size={20} /></button>
       </div>
       <div className="flex flex-col gap-3">
+<<<<<<< HEAD
         <Field label="WhatsApp number (required)">
           <input
             type="tel"
@@ -251,11 +264,15 @@ function ParticipantsModal({ ev, initial = [], initialWhatsapp = "", editing = f
             ? "This event is for individual participants."
             : `Team of ${teamSize}, including you. You can add up to ${maxExtra} more.`}
         </p>
+=======
+        <p className="text-xs" style={{ color: TOKENS.textDim }}>Add a partner or any guests joining you — optional, leave blank if it's just you.</p>
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
         {names.map((n, i) => (
           <div key={i} className="flex gap-2">
             <input
               value={n}
               onChange={(e) => updateName(i, e.target.value)}
+<<<<<<< HEAD
               placeholder={`Participant ${i + 1} name`}
               className="flex-1 px-3 py-2 rounded text-sm outline-none"
               style={inputStyle}
@@ -269,19 +286,38 @@ function ParticipantsModal({ ev, initial = [], initialWhatsapp = "", editing = f
           </button>
         )}
         {error && <p role="alert" className="text-xs" style={{ color: TOKENS.danger }}>{error}</p>}
+=======
+              placeholder={`Guest ${i + 1} name`}
+              className="flex-1 px-3 py-2 rounded text-sm outline-none"
+              style={inputStyle}
+            />
+            {names.length > 1 && (
+              <button onClick={() => removeRow(i)} style={{ color: TOKENS.danger }}><X size={16} /></button>
+            )}
+          </div>
+        ))}
+        <button onClick={addRow} className="text-xs self-start flex items-center gap-1" style={{ color: TOKENS.amber }}>
+          <Plus size={13} /> Add another guest
+        </button>
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
         <button
           onClick={submit}
           disabled={busy}
           className="mt-2 py-2.5 rounded-full text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
           style={{ backgroundColor: TOKENS.amber, color: TOKENS.ink }}
         >
+<<<<<<< HEAD
           {busy && <Loader2 size={14} className="animate-spin" />} {editing ? "Save changes" : "Confirm registration"}
+=======
+          {busy && <Loader2 size={14} className="animate-spin" />} Confirm registration
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
         </button>
       </div>
     </Modal>
   );
 }
 
+<<<<<<< HEAD
 function PaymentStatus({ registration, eventTitle }) {
   if (registration.payment_status === "paid") {
     return <p className="text-xs font-semibold mt-1" style={{ color: TOKENS.teal }}>Fee paid. Your team access is activated.</p>;
@@ -299,6 +335,9 @@ function PaymentStatus({ registration, eventTitle }) {
 }
 
 function EventCard({ ev, registered, paid, seatsTaken, currentUser, onRegister, onCancel }) {
+=======
+function EventCard({ ev, registered, seatsTaken, currentUser, onRegister, onCancel }) {
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
   const { weekday } = fmtDate(ev.date);
   const dLeft = daysUntil(ev.date);
   const color = CATEGORY_COLOR[ev.category];
@@ -312,7 +351,10 @@ function EventCard({ ev, registered, paid, seatsTaken, currentUser, onRegister, 
           <span className="text-[11px]" style={{ color: TOKENS.textDim, fontFamily: "'JetBrains Mono', monospace" }}>
             {weekday} · {dLeft === 0 ? "today" : dLeft === 1 ? "tomorrow" : `in ${dLeft}d`}
           </span>
+<<<<<<< HEAD
           {registered && !paid && <span className="text-[11px] font-semibold" style={{ color: TOKENS.amber }}>Fee is due</span>}
+=======
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
           {full && <span className="text-[11px] font-semibold" style={{ color: TOKENS.danger }}>FULL</span>}
         </div>
         <h3 className="text-lg leading-snug" style={{ fontFamily: "'Fraunces', serif", color: TOKENS.paper }}>{ev.title}</h3>
@@ -321,7 +363,10 @@ function EventCard({ ev, registered, paid, seatsTaken, currentUser, onRegister, 
           <span className="flex items-center gap-1.5 text-xs" style={{ color: TOKENS.paper }}><Clock size={13} style={{ color }} /> {ev.time?.slice(0, 5)}</span>
           <span className="flex items-center gap-1.5 text-xs" style={{ color: TOKENS.paper }}><MapPin size={13} style={{ color }} /> {ev.venue}</span>
           <span className="text-xs" style={{ color: TOKENS.textDim }}>{seatsTaken}{ev.capacity != null ? ` / ${ev.capacity}` : ""} going</span>
+<<<<<<< HEAD
           <span className="flex items-center gap-1.5 text-xs" style={{ color: TOKENS.paper }}><Users size={13} style={{ color }} /> {ev.team_size > 1 ? `Team of ${ev.team_size}` : "Individual"}</span>
+=======
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
         </div>
       </div>
       {registered ? (
@@ -337,7 +382,11 @@ function EventCard({ ev, registered, paid, seatsTaken, currentUser, onRegister, 
   );
 }
 
+<<<<<<< HEAD
 function BrowseView({ events, seatCounts, myRegisteredIds, myPaidIds, currentUser, onRegister, onCancel, onNeedAuth }) {
+=======
+function BrowseView({ events, seatCounts, myRegisteredIds, currentUser, onRegister, onCancel, onNeedAuth }) {
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
   const [query, setQuery] = useState("");
   const [activeCats, setActiveCats] = useState([]);
   const [registeringEv, setRegisteringEv] = useState(null);
@@ -408,7 +457,11 @@ function BrowseView({ events, seatCounts, myRegisteredIds, myPaidIds, currentUse
             </div>
             <div className="flex flex-col gap-3">
               {evs.map((ev) => (
+<<<<<<< HEAD
                 <EventCard key={ev.id} ev={ev} registered={myRegisteredIds.has(ev.id)} paid={myPaidIds.has(ev.id)} seatsTaken={seatCounts[ev.id] || 0} currentUser={currentUser} onRegister={handleRegister} onCancel={onCancel} />
+=======
+                <EventCard key={ev.id} ev={ev} registered={myRegisteredIds.has(ev.id)} seatsTaken={seatCounts[ev.id] || 0} currentUser={currentUser} onRegister={handleRegister} onCancel={onCancel} />
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
               ))}
             </div>
           </div>
@@ -420,10 +473,17 @@ function BrowseView({ events, seatCounts, myRegisteredIds, myPaidIds, currentUse
           ev={registeringEv}
           busy={regBusy}
           onClose={() => setRegisteringEv(null)}
+<<<<<<< HEAD
           onSubmit={async (participants, whatsapp) => {
             setRegBusy(true);
             try {
               await onRegister(registeringEv.id, participants, whatsapp);
+=======
+          onSubmit={async (participants) => {
+            setRegBusy(true);
+            try {
+              await onRegister(registeringEv.id, participants);
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
               setRegisteringEv(null);
             } finally {
               setRegBusy(false);
@@ -464,8 +524,11 @@ function MyTicketsView({ events, myRegs, onCancel, onUpdateParticipants }) {
               {r.participants && r.participants.length > 0 ? `With ${r.participants.join(", ")}` : "Just you"}
               <button onClick={() => setEditingReg({ r, ev })} className="underline ml-1" style={{ color: TOKENS.amber }}>edit</button>
             </span>
+<<<<<<< HEAD
             <span className="text-xs" style={{ color: TOKENS.textDim }}>WhatsApp: {r.whatsapp_number || "not added yet"}</span>
             <PaymentStatus registration={r} eventTitle={ev.title} />
+=======
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
           </div>
           <button onClick={() => onCancel(ev.id)} className="self-center shrink-0 px-4 py-2 rounded-full text-sm font-semibold" style={{ color: TOKENS.danger, border: `1px solid ${TOKENS.danger}55` }}>Cancel</button>
         </div>
@@ -475,6 +538,7 @@ function MyTicketsView({ events, myRegs, onCancel, onUpdateParticipants }) {
         <ParticipantsModal
           ev={editingReg.ev}
           initial={editingReg.r.participants || []}
+<<<<<<< HEAD
           initialWhatsapp={editingReg.r.whatsapp_number || ""}
           editing
           busy={busy}
@@ -483,6 +547,14 @@ function MyTicketsView({ events, myRegs, onCancel, onUpdateParticipants }) {
             setBusy(true);
             try {
               await onUpdateParticipants(editingReg.r.id, participants, whatsapp);
+=======
+          busy={busy}
+          onClose={() => setEditingReg(null)}
+          onSubmit={async (participants) => {
+            setBusy(true);
+            try {
+              await onUpdateParticipants(editingReg.r.id, participants);
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
               setEditingReg(null);
             } finally {
               setBusy(false);
@@ -501,11 +573,19 @@ function MyTicketsView({ events, myRegs, onCancel, onUpdateParticipants }) {
 function EventFormModal({ initial, onClose, onSave, busy }) {
   const [form, setForm] = useState(initial
     ? { ...initial, time: initial.time?.slice(0, 5) }
+<<<<<<< HEAD
     : { title: "", category: "Meetup", date: "2026-07-15", time: "18:00", venue: "", blurb: "", capacity: "", team_size: 1 });
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const submit = () => {
     if (!form.title.trim() || !form.venue.trim()) return;
     onSave({ title: form.title, category: form.category, date: form.date, time: form.time, venue: form.venue, blurb: form.blurb, capacity: form.capacity === "" ? null : Number(form.capacity), team_size: Math.max(1, Math.floor(Number(form.team_size) || 1)) });
+=======
+    : { title: "", category: "Meetup", date: "2026-07-15", time: "18:00", venue: "", blurb: "", capacity: "" });
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  const submit = () => {
+    if (!form.title.trim() || !form.venue.trim()) return;
+    onSave({ title: form.title, category: form.category, date: form.date, time: form.time, venue: form.venue, blurb: form.blurb, capacity: form.capacity === "" ? null : Number(form.capacity) });
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
   };
   return (
     <Modal onClose={onClose}>
@@ -527,7 +607,10 @@ function EventFormModal({ initial, onClose, onSave, busy }) {
           </Field>
           <Field label="Capacity (blank = unlimited)"><input type="number" min="0" value={form.capacity ?? ""} onChange={set("capacity")} className="px-3 py-2 rounded text-sm outline-none w-full" style={inputStyle} /></Field>
         </div>
+<<<<<<< HEAD
         <Field label="Participants per team (including the person registering)"><input type="number" min="1" step="1" value={form.team_size ?? 1} onChange={set("team_size")} className="px-3 py-2 rounded text-sm outline-none" style={inputStyle} /></Field>
+=======
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
         <Field label="Venue"><input value={form.venue} onChange={set("venue")} className="px-3 py-2 rounded text-sm outline-none" style={inputStyle} /></Field>
         <Field label="Description"><textarea rows={2} value={form.blurb || ""} onChange={set("blurb")} className="px-3 py-2 rounded text-sm outline-none resize-none" style={inputStyle} /></Field>
         <button onClick={submit} disabled={busy} className="mt-1 py-2.5 rounded-full text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60" style={{ backgroundColor: TOKENS.amber, color: TOKENS.ink }}>
@@ -538,7 +621,11 @@ function EventFormModal({ initial, onClose, onSave, busy }) {
   );
 }
 
+<<<<<<< HEAD
 function RegistrantsModal({ ev, rows, onClose, onRemove, onSetPayment }) {
+=======
+function RegistrantsModal({ ev, rows, onClose, onRemove }) {
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
   return (
     <Modal onClose={onClose} width="max-w-lg">
       <div className="flex items-center justify-between mb-5">
@@ -557,18 +644,24 @@ function RegistrantsModal({ ev, rows, onClose, onRemove, onSetPayment }) {
               <div>
                 <p className="text-sm" style={{ color: TOKENS.paper }}>{r.profiles?.name}</p>
                 <p className="text-xs" style={{ color: TOKENS.textDim }}>{r.profiles?.email}</p>
+<<<<<<< HEAD
                 {r.whatsapp_number && (
                   <a href={`https://wa.me/${r.whatsapp_number.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className="text-xs underline" style={{ color: TOKENS.amber }}>
                     WhatsApp {r.whatsapp_number}
                   </a>
                 )}
+=======
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
                 {r.participants && r.participants.length > 0 && (
                   <p className="text-xs mt-0.5" style={{ color: TOKENS.teal }}>+ {r.participants.join(", ")}</p>
                 )}
               </div>
+<<<<<<< HEAD
               <button onClick={() => onSetPayment(r.id, r.payment_status === "paid" ? "due" : "paid")} className="ml-auto mr-3 text-xs px-3 py-1.5 rounded-full shrink-0" style={{ color: r.payment_status === "paid" ? TOKENS.teal : TOKENS.amber, border: `1px solid ${TOKENS.hairline}` }}>
                 {r.payment_status === "paid" ? "Paid (undo)" : "Fee is due: mark paid"}
               </button>
+=======
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
               <button onClick={() => onRemove(r.id)} title="Remove registrant" style={{ color: TOKENS.danger }}><X size={16} /></button>
             </div>
           ))}
@@ -578,7 +671,11 @@ function RegistrantsModal({ ev, rows, onClose, onRemove, onSetPayment }) {
   );
 }
 
+<<<<<<< HEAD
 function AdminView({ events, seatCounts, fetchRegistrants, onAdd, onUpdate, onDelete, onRemoveRegistrant, onSetPayment, profileCount }) {
+=======
+function AdminView({ events, seatCounts, fetchRegistrants, onAdd, onUpdate, onDelete, onRemoveRegistrant, profileCount }) {
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
   const [editing, setEditing] = useState(null);
   const [viewingRegs, setViewingRegs] = useState(null);
   const [regRows, setRegRows] = useState([]);
@@ -635,12 +732,15 @@ function AdminView({ events, seatCounts, fetchRegistrants, onAdd, onUpdate, onDe
       {viewingRegs && (
         <RegistrantsModal ev={viewingRegs} rows={regRows}
           onClose={() => setViewingRegs(null)}
+<<<<<<< HEAD
           onSetPayment={async (regId, status) => {
             try {
               await onSetPayment(regId, status);
               setRegRows(await fetchRegistrants(viewingRegs.id));
             } catch (e) { window.alert(`Couldn't update payment status: ${e.message}`); }
           }}
+=======
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
           onRemove={async (regId) => { await onRemoveRegistrant(regId); setRegRows(await fetchRegistrants(viewingRegs.id)); }}
         />
       )}
@@ -750,12 +850,21 @@ export default function EventsPortal() {
   };
 
   // ---- registrations ----
+<<<<<<< HEAD
   const registerForEvent = async (eventId, participants, whatsapp) => {
     if (!token || !profile) return;
     try {
       await sb("registrations", { method: "POST", token, body: { event_id: eventId, user_id: profile.id, participants, whatsapp_number: whatsapp } });
       await Promise.all([loadPublicData(), loadMyRegs(token, profile.id)]);
     } catch (e) { console.error(e); throw e; }
+=======
+  const registerForEvent = async (eventId, participants = []) => {
+    if (!token || !profile) return;
+    try {
+      await sb("registrations", { method: "POST", token, body: { event_id: eventId, user_id: profile.id, participants } });
+      await Promise.all([loadPublicData(), loadMyRegs(token, profile.id)]);
+    } catch (e) { console.error(e); }
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
   };
   const cancelRegistration = async (eventId) => {
     if (!token || !profile) return;
@@ -764,12 +873,21 @@ export default function EventsPortal() {
       await Promise.all([loadPublicData(), loadMyRegs(token, profile.id)]);
     } catch (e) { console.error(e); }
   };
+<<<<<<< HEAD
   const updateParticipants = async (regId, participants, whatsapp) => {
     if (!token || !profile) return;
     try {
       await sb(`registrations?id=eq.${regId}`, { method: "PATCH", token, body: { participants, whatsapp_number: whatsapp } });
       await loadMyRegs(token, profile.id);
     } catch (e) { console.error(e); throw e; }
+=======
+  const updateParticipants = async (regId, participants) => {
+    if (!token || !profile) return;
+    try {
+      await sb(`registrations?id=eq.${regId}`, { method: "PATCH", token, body: { participants } });
+      await loadMyRegs(token, profile.id);
+    } catch (e) { console.error(e); }
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
   };
 
   // ---- admin ----
@@ -779,12 +897,15 @@ export default function EventsPortal() {
   const fetchRegistrants = async (eventId) => (await sb(`registrations?event_id=eq.${eventId}&select=*,profiles(name,email)`, { token })) || [];
   const removeRegistrant = async (regId) => { await sb(`registrations?id=eq.${regId}`, { method: "DELETE", token }); await loadPublicData(); };
 
+<<<<<<< HEAD
   const setPaymentStatus = async (regId, status) => {
     const rows = await sb(`registrations?id=eq.${regId}`, { method: "PATCH", token, body: { payment_status: status } });
     if (!rows?.length) throw new Error("No registration was updated. Check your admin permissions.");
     await loadMyRegs(token, profile.id);
   };
 
+=======
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
   useEffect(() => {
     if (profile?.role === "admin" && token) {
       sb("profiles?select=id&role=eq.client", { token }).then((r) => setProfileCount(r?.length || 0)).catch(() => {});
@@ -793,8 +914,11 @@ export default function EventsPortal() {
 
   const myRegisteredIds = useMemo(() => new Set(myRegs.map((r) => r.event_id)), [myRegs]);
 
+<<<<<<< HEAD
   const myPaidIds = useMemo(() => new Set(myRegs.filter((r) => r.payment_status === "paid").map((r) => r.event_id)), [myRegs]);
 
+=======
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
   if (loading) {
     return (
       <div className="w-full min-h-[400px] flex items-center justify-center" style={{ backgroundColor: TOKENS.ink }}>
@@ -810,7 +934,11 @@ export default function EventsPortal() {
         <ConfigWarning />
         <div className="flex items-start justify-between mb-8 flex-wrap gap-4">
           <div>
+<<<<<<< HEAD
             <h1 className="text-4xl" style={{ fontFamily: "'Fraunces', serif", color: TOKENS.paper }}>Trump Master Muenchen</h1>
+=======
+            <h1 className="text-4xl" style={{ fontFamily: "'Fraunces', serif", color: TOKENS.paper }}>Signal</h1>
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
             <p className="text-sm mt-1" style={{ color: TOKENS.textDim }}>What's on around the city — kept short, kept current.</p>
           </div>
           <div className="flex items-center gap-3">
@@ -837,7 +965,11 @@ export default function EventsPortal() {
         </div>
 
         {view === "browse" && (
+<<<<<<< HEAD
           <BrowseView events={events} seatCounts={seatCounts} myRegisteredIds={myRegisteredIds} myPaidIds={myPaidIds} currentUser={profile}
+=======
+          <BrowseView events={events} seatCounts={seatCounts} myRegisteredIds={myRegisteredIds} currentUser={profile}
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
             onRegister={registerForEvent} onCancel={cancelRegistration}
             onNeedAuth={() => { setAuthMode("login"); setAuthError(""); }} />
         )}
@@ -845,7 +977,11 @@ export default function EventsPortal() {
         {view === "admin" && profile?.role === "admin" && (
           <AdminView events={events} seatCounts={seatCounts} profileCount={profileCount}
             fetchRegistrants={fetchRegistrants} onAdd={addEvent} onUpdate={updateEvent}
+<<<<<<< HEAD
             onDelete={deleteEvent} onRemoveRegistrant={removeRegistrant} onSetPayment={setPaymentStatus} />
+=======
+            onDelete={deleteEvent} onRemoveRegistrant={removeRegistrant} />
+>>>>>>> 6c9d0f94139ee7243ff4338090e68edb4451b90b
         )}
       </div>
 
