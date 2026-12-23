@@ -102,7 +102,8 @@ function fmtDate(iso) {
   };
 }
 function daysUntil(iso) {
-  const now = new Date("2026-07-06T00:00:00");
+  const now = new Date();
+  now.setHours(0, 0, 0, 0); // start of today on the visitor's device
   return Math.round((new Date(iso + "T00:00:00") - now) / 86400000);
 }
 
@@ -323,7 +324,7 @@ function EventCard({ ev, registered, paid, seatsTaken, currentUser, onRegister, 
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full tracking-wide" style={{ backgroundColor: `${color}22`, color }}>{ev.category}</span>
           <span className="text-[11px]" style={{ color: TOKENS.textDim, fontFamily: "'JetBrains Mono', monospace" }}>
-            {weekday} · {dLeft === 0 ? "today" : dLeft === 1 ? "tomorrow" : `in ${dLeft}d`}
+            {weekday} · {dLeft < 0 ? "past" : dLeft === 0 ? "today" : dLeft === 1 ? "tomorrow" : `in ${dLeft}d`}
           </span>
           {full && <span className="text-[11px] font-semibold" style={{ color: TOKENS.danger }}>FULL</span>}
         </div>
@@ -517,7 +518,7 @@ function MyTicketsView({ userName, events, myRegs, onCancel, onUpdateParticipant
 function EventFormModal({ initial, onClose, onSave, busy }) {
   const [form, setForm] = useState(initial
     ? { ...initial, time: initial.time?.slice(0, 5) }
-    : { title: "", category: "Meetup", date: "2026-07-15", time: "18:00", venue: "", blurb: "", capacity: "", team_size: 1 });
+    : { title: "", category: "Meetup", date: new Date().toLocaleDateString("en-CA"), time: "18:00", venue: "", blurb: "", capacity: "", team_size: 1 });
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const submit = () => {
     if (!form.title.trim() || !form.venue.trim()) return;
