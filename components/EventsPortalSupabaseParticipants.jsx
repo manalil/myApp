@@ -49,6 +49,10 @@ async function sbAuth(path, body) {
 
 const PAYPAL_EMAIL = "trumpmastermuenchen@outlook.de";
 
+// Admin contact details. Add the WhatsApp number as e.g. "+4915112345678"; leave "" to hide it.
+const ADMIN_EMAIL = PAYPAL_EMAIL;
+const ADMIN_WHATSAPP = "";
+
 const SESSION_KEY = "signal-supabase-session";
 
 /* ------------------------------------------------------------------ */
@@ -199,6 +203,7 @@ function AuthModal({ mode, setMode, onClose, onLogin, onSignup, error, busy }) {
           {mode === "login" ? <>New here? <button className="underline" onClick={() => setMode("signup")}>Create an account</button></>
             : <>Already registered? <button className="underline" onClick={() => setMode("login")}>Sign in</button></>}
         </p>
+        {mode === "login" && <ContactAdmin label="Forgot your password? Contact the admin:" />}
       </div>
     </Modal>
   );
@@ -212,6 +217,19 @@ function AuthModal({ mode, setMode, onClose, onLogin, onSignup, error, busy }) {
 function normalizeWhatsapp(value) {
   const n = value.replace(/\(0\)/g, "").replace(/[\s\-().]/g, "").replace(/^00/, "+");
   return /^\+[1-9]\d{6,14}$/.test(n) ? n : null;
+}
+
+function ContactAdmin({ label = "Questions? Contact the admin:" }) {
+  const link = { color: TOKENS.amber };
+  return (
+    <div className="flex flex-col items-center gap-1 text-xs text-center" style={{ color: TOKENS.textDim }}>
+      <p>{label}</p>
+      {ADMIN_WHATSAPP && (
+        <a href={`https://wa.me/${ADMIN_WHATSAPP.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className="underline py-1" style={link}>WhatsApp {ADMIN_WHATSAPP}</a>
+      )}
+      <a href={`mailto:${ADMIN_EMAIL}?subject=${encodeURIComponent("Question about Trump Master Muenchen")}`} className="underline py-1 break-all" style={link}>{ADMIN_EMAIL}</a>
+    </div>
+  );
 }
 
 function ProfileModal({ profile, onClose, onSave, onChangePassword }) {
@@ -999,6 +1017,10 @@ export default function EventsPortal() {
             fetchRegistrants={fetchRegistrants} onAdd={addEvent} onUpdate={updateEvent}
             onDelete={deleteEvent} onRemoveRegistrant={removeRegistrant} onSetPayment={setPaymentStatus} />
         )}
+
+        <footer className="mt-10 pt-6" style={{ borderTop: `1px solid ${TOKENS.hairline}` }}>
+          <ContactAdmin />
+        </footer>
       </div>
 
         {editingProfile && profile && (
