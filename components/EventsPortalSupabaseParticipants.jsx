@@ -213,7 +213,7 @@ function normalizeWhatsapp(value) {
   return /^\+[1-9]\d{6,14}$/.test(n) ? n : null;
 }
 
-function ParticipantsModal({ ev, initial = [], initialWhatsapp = "", editing = false, onClose, onSubmit, busy }) {
+function ParticipantsModal({ ev, initial = [], initialWhatsapp = "", userName = "", editing = false, onClose, onSubmit, busy }) {
   const [whatsapp, setWhatsapp] = useState(initialWhatsapp);
   const [error, setError] = useState("");
   const [names, setNames] = useState(initial);
@@ -246,6 +246,11 @@ function ParticipantsModal({ ev, initial = [], initialWhatsapp = "", editing = f
         <button onClick={onClose} style={{ color: TOKENS.textDim }}><X size={20} /></button>
       </div>
       <div className="flex flex-col gap-3">
+        {!editing && userName && (
+          <p className="text-sm" style={{ color: TOKENS.paper }}>Registering as <span className="font-semibold">{userName}</span></p>
+        )}
+        {/* Ask for the number only when editing, or if the account has no valid one */}
+        {(editing || !normalizeWhatsapp(initialWhatsapp)) && (
         <Field label="WhatsApp number (required)">
           <input
             type="tel"
@@ -257,6 +262,7 @@ function ParticipantsModal({ ev, initial = [], initialWhatsapp = "", editing = f
             style={inputStyle}
           />
         </Field>
+        )}
         <p className="text-xs" style={{ color: TOKENS.textDim }}>
           {maxExtra === 0
             ? "This event is for individual participants."
@@ -298,8 +304,8 @@ function PaymentStatus({ registration, eventTitle }) {
     return <p className="text-xs font-semibold mt-1" style={{ color: TOKENS.teal }}>Fee paid. Your team access is activated.</p>;
   }
   return (
-    <div className="text-xs mt-2 p-3 rounded flex flex-col gap-1" style={{ color: TOKENS.paper, border: `1px solid ${TOKENS.amber}` }}>
-      <p className="font-semibold" style={{ color: TOKENS.amber }}>Fee is due</p>
+    <div className="text-xs mt-2 p-3 rounded flex flex-col gap-1" style={{ color: TOKENS.paper, backgroundColor: `${TOKENS.amber}22`, border: `2px solid ${TOKENS.amber}` }}>
+      <p className="self-start text-sm font-bold uppercase tracking-wide px-3 py-1 rounded-full" style={{ backgroundColor: TOKENS.amber, color: TOKENS.ink }}>Payment Pending</p>
       <p>Your team is registered, but the participation fee has not yet been received.</p>
       <p>Please complete your payment using the following email address:</p>
       <p className="font-semibold break-all select-all">PayPal: {PAYPAL_EMAIL}</p>
@@ -323,7 +329,6 @@ function EventCard({ ev, registered, paid, seatsTaken, currentUser, onRegister, 
           <span className="text-[11px]" style={{ color: TOKENS.textDim, fontFamily: "'JetBrains Mono', monospace" }}>
             {weekday} · {dLeft === 0 ? "today" : dLeft === 1 ? "tomorrow" : `in ${dLeft}d`}
           </span>
-          {registered && !paid && <span className="text-[11px] font-semibold" style={{ color: TOKENS.amber }}>Fee is due</span>}
           {full && <span className="text-[11px] font-semibold" style={{ color: TOKENS.danger }}>FULL</span>}
         </div>
         <h3 className="text-lg leading-snug" style={{ fontFamily: "'Fraunces', serif", color: TOKENS.paper }}>{ev.title}</h3>
@@ -334,6 +339,7 @@ function EventCard({ ev, registered, paid, seatsTaken, currentUser, onRegister, 
           <span className="text-xs" style={{ color: TOKENS.textDim }}>{seatsTaken}{ev.capacity != null ? ` / ${ev.capacity}` : ""} going</span>
           <span className="flex items-center gap-1.5 text-xs" style={{ color: TOKENS.paper }}><Users size={13} style={{ color }} /> {ev.team_size > 1 ? `Team of ${ev.team_size}` : "Individual"}</span>
         </div>
+        {registered && !paid && <PaymentStatus registration={{ payment_status: "due" }} eventTitle={ev.title} />}
       </div>
       {registered ? (
         <button onClick={() => onCancel(ev.id)} className="self-center shrink-0 px-4 py-2 rounded-full text-sm font-semibold flex items-center gap-1.5" style={{ color: TOKENS.textDim, border: `1px solid ${TOKENS.hairline}` }}>
@@ -430,6 +436,7 @@ function BrowseView({ events, seatCounts, myRegisteredIds, myPaidIds, currentUse
         <ParticipantsModal
           ev={registeringEv}
           initialWhatsapp={currentUser?.whatsapp_number || ""}
+          userName={currentUser?.name || ""}
           busy={regBusy}
           onClose={() => setRegisteringEv(null)}
           onSubmit={async (participants, whatsapp) => {
@@ -579,7 +586,7 @@ function RegistrantsModal({ ev, rows, onClose, onRemove, onSetPayment }) {
                 )}
               </div>
               <button onClick={() => onSetPayment(r.id, r.payment_status === "paid" ? "due" : "paid")} className="ml-auto mr-3 text-xs px-3 py-1.5 rounded-full shrink-0" style={{ color: r.payment_status === "paid" ? TOKENS.teal : TOKENS.amber, border: `1px solid ${TOKENS.hairline}` }}>
-                {r.payment_status === "paid" ? "Paid (undo)" : "Fee is due: mark paid"}
+                {r.payment_status === "paid" ? "Paid (undo)" : "Money Received"}
               </button>
               <button onClick={() => onRemove(r.id)} title="Remove registrant" style={{ color: TOKENS.danger }}><X size={16} /></button>
             </div>
@@ -804,6 +811,15 @@ export default function EventsPortal() {
   }, [profile, token]);
 
   const myRegisteredIds = useMemo(() => new Set(myRegs.map((r) => r.event_id)), [myRegs]);
+
+  // Refresh payment status when the user comes back to the tab, and every 30 seconds.
+  useEffect(() => {
+    if (!token || !profile?.id) return;
+    const refresh = () => { loadMyRegs(token, profile.id).catch(console.error); };
+    const timer = setInterval(refresh, 30000);
+    window.addEventListener("focus", refresh);
+    return () => { clearInterval(timer); window.removeEventListener("focus", refresh); };
+  }, [token, profile?.id, loadMyRegs]);
 
   const myPaidIds = useMemo(() => new Set(myRegs.filter((r) => r.payment_status === "paid").map((r) => r.event_id)), [myRegs]);
 
