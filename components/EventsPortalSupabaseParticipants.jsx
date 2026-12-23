@@ -378,7 +378,7 @@ function CopyButton({ text }) {
 
 function PaymentStatus({ registration, eventTitle }) {
   if (registration.payment_status === "paid") {
-    return <p className="text-xs font-semibold mt-1" style={{ color: TOKENS.teal }}>Fee paid. Your team access is activated.</p>;
+    return <p className="w-full text-xs font-semibold pt-1" style={{ color: TOKENS.teal }}>Fee paid. Your team access is activated.</p>;
   }
   return (
     <div className="w-full min-w-0 text-xs mt-2 p-2.5 sm:p-3 rounded flex flex-col gap-1" style={{ color: TOKENS.paper, backgroundColor: `${TOKENS.amber}22`, border: `2px solid ${TOKENS.amber}` }}>
@@ -955,9 +955,12 @@ export default function EventsPortal() {
       <div className="max-w-4xl mx-auto px-3 sm:px-5 py-6 sm:py-10">
         <ConfigWarning />
         <div className="flex items-start justify-between mb-8 flex-wrap gap-4">
-          <div>
+          <div className="flex items-center gap-3 sm:gap-4 w-full">
+            <img src="/logo.png" alt="Trump Master Muenchen logo" width={512} height={491} className="w-24 sm:w-36 h-auto shrink-0" />
+            <div className="min-w-0">
             <h1 className="text-2xl sm:text-4xl" style={{ fontFamily: "'Fraunces', serif", color: TOKENS.paper }}>Trump Master Muenchen</h1>
             <p className="text-sm mt-1" style={{ color: TOKENS.textDim }}>What's on around the city — kept short, kept current.</p>
+          </div>
           </div>
           <div className="flex items-center flex-wrap gap-2 sm:gap-3">
             {profile ? (
