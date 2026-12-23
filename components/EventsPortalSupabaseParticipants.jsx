@@ -214,6 +214,82 @@ function normalizeWhatsapp(value) {
   return /^\+[1-9]\d{6,14}$/.test(n) ? n : null;
 }
 
+function ProfileModal({ profile, onClose, onSave, onChangePassword }) {
+  const [currentPw, setCurrentPw] = useState("");
+  const [newPw, setNewPw] = useState("");
+  const [repeatPw, setRepeatPw] = useState("");
+  const [pwMessage, setPwMessage] = useState(null);
+  const [pwBusy, setPwBusy] = useState(false);
+
+  const changePassword = async () => {
+    const fail = (text) => setPwMessage({ ok: false, text });
+    if (!currentPw) return fail("Enter your current password.");
+    if (newPw.length < 6) return fail("The new password needs at least 6 characters.");
+    if (newPw !== repeatPw) return fail("The new passwords don't match.");
+    setPwMessage(null);
+    setPwBusy(true);
+    try {
+      await onChangePassword(currentPw, newPw);
+      setCurrentPw(""); setNewPw(""); setRepeatPw("");
+      setPwMessage({ ok: true, text: "Password changed." });
+    } catch (e) {
+      fail(`Couldn't change your password: ${e.message}`);
+    } finally {
+      setPwBusy(false);
+    }
+  };
+  const [name, setName] = useState(profile.name || "");
+  const [phone, setPhone] = useState(profile.whatsapp_number || "");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    const number = normalizeWhatsapp(phone);
+    if (!name.trim()) return setError("Enter your name.");
+    if (!number) return setError("Enter your mobile number with country code, for example +49 151 12345678.");
+    setError("");
+    setBusy(true);
+    try {
+      await onSave(name.trim(), number);
+      onClose();
+    } catch (e) {
+      setError(`Couldn't save your profile: ${e.message}`);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal onClose={onClose}>
+      <div className="flex items-center justify-between mb-5">
+        <h2 className="text-xl" style={{ fontFamily: "'Fraunces', serif", color: TOKENS.paper }}>Edit profile</h2>
+        <button onClick={onClose} style={{ color: TOKENS.textDim }}><X size={20} /></button>
+      </div>
+      <div className="flex flex-col gap-3">
+        <Field label="Full name"><input value={name} onChange={(e) => setName(e.target.value)} className="px-3 py-2 rounded text-base sm:text-sm outline-none" style={inputStyle} /></Field>
+        <Field label="WhatsApp / mobile number"><input type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+49 151 12345678" className="px-3 py-2 rounded text-base sm:text-sm outline-none" style={inputStyle} /></Field>
+        {error && <p role="alert" className="text-xs" style={{ color: TOKENS.danger }}>{error}</p>}
+        <button onClick={submit} disabled={busy} className="mt-1 py-2.5 rounded-full text-sm font-semibold disabled:opacity-60" style={{ backgroundColor: TOKENS.amber, color: TOKENS.ink }}>
+          {busy ? "Saving…" : "Save changes"}
+        </button>
+      </div>
+      <div className="flex flex-col gap-3 mt-6 pt-5" style={{ borderTop: `1px solid ${TOKENS.hairline}` }}>
+        <h3 className="text-base" style={{ fontFamily: "'Fraunces', serif", color: TOKENS.paper }}>Change password</h3>
+        {[
+          ["Current password", currentPw, setCurrentPw, "current-password"],
+          ["New password", newPw, setNewPw, "new-password"],
+          ["Repeat new password", repeatPw, setRepeatPw, "new-password"],
+        ].map(([label, value, setValue, autoComplete]) => (
+          <Field key={label} label={label}><input type="password" autoComplete={autoComplete} value={value} onChange={(e) => setValue(e.target.value)} className="px-3 py-2 rounded text-base sm:text-sm outline-none" style={inputStyle} /></Field>
+        ))}
+        {pwMessage && <p role="alert" className="text-xs" style={{ color: pwMessage.ok ? TOKENS.teal : TOKENS.danger }}>{pwMessage.text}</p>}
+        <button onClick={changePassword} disabled={pwBusy} className="py-2.5 rounded-full text-sm font-semibold disabled:opacity-60" style={{ color: TOKENS.amber, border: `1px solid ${TOKENS.amber}` }}>
+          {pwBusy ? "Changing…" : "Change password"}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
 function ParticipantsModal({ ev, initial = [], initialWhatsapp = "", userName = "", editing = false, onClose, onSubmit, busy }) {
   const [error, setError] = useState("");
   const [names, setNames] = useState(initial);
@@ -502,7 +578,9 @@ function MyTicketsView({ userName, events, myRegs, onCancel, onUpdateParticipant
             </span>
             <span className="text-xs" style={{ color: TOKENS.textDim }}>WhatsApp: {r.whatsapp_number || "not added yet"}</span>
           </div>
-          <button onClick={() => onCancel(ev.id)} className="w-full sm:w-auto self-center shrink-0 px-4 py-2 rounded-full text-sm font-semibold" style={{ color: TOKENS.danger, border: `1px solid ${TOKENS.danger}55` }}>Cancel</button>
+          {r.payment_status !== "paid" && (
+            <button onClick={() => onCancel(ev.id)} className="w-full sm:w-auto self-center shrink-0 px-4 py-2 rounded-full text-sm font-semibold" style={{ color: TOKENS.danger, border: `1px solid ${TOKENS.danger}55` }}>Cancel</button>
+          )}
           <PaymentStatus registration={r} eventTitle={ev.title} />
         </div>
       ))}
@@ -839,6 +917,28 @@ export default function EventsPortal() {
     return () => { clearInterval(timer); window.removeEventListener("focus", refresh); };
   }, [token, profile?.id, loadMyRegs]);
 
+  const [editingProfile, setEditingProfile] = useState(false);
+
+  const saveProfile = async (name, whatsapp) => {
+    await sb("rpc/update_my_profile", { method: "POST", token, body: { new_name: name, new_whatsapp: whatsapp } });
+    setProfile((prev) => ({ ...prev, name, whatsapp_number: whatsapp }));
+    await loadMyRegs(token, profile.id);
+  };
+
+  const changePassword = async (currentPassword, newPassword) => {
+    // Signing in again confirms the current password.
+    const check = await sbAuth("token?grant_type=password", { email: profile.email, password: currentPassword });
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      method: "PUT",
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${check.access_token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ password: newPassword, current_password: currentPassword }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => null);
+      throw new Error(data?.msg || data?.message || `Request failed (${res.status})`);
+    }
+  };
+
   const myPaidIds = useMemo(() => new Set(myRegs.filter((r) => r.payment_status === "paid").map((r) => r.event_id)), [myRegs]);
 
   if (loading) {
@@ -865,6 +965,9 @@ export default function EventsPortal() {
                 <div className="flex items-center gap-2 text-xs px-3 py-2 rounded-full" style={{ border: `1px solid ${TOKENS.hairline}`, color: TOKENS.paper }}>
                   {profile.role === "admin" && <ShieldCheck size={14} style={{ color: TOKENS.amber }} />} {profile.name}
                 </div>
+                <button onClick={() => setEditingProfile(true)} className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-full" style={{ color: TOKENS.amber, border: `1px solid ${TOKENS.hairline}` }}>
+                  <Pencil size={13} /> Edit profile
+                </button>
                 <button onClick={handleLogout} className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-full" style={{ color: TOKENS.textDim, border: `1px solid ${TOKENS.hairline}` }}><LogOut size={14} /> Log out</button>
               </>
             ) : (
@@ -894,6 +997,10 @@ export default function EventsPortal() {
             onDelete={deleteEvent} onRemoveRegistrant={removeRegistrant} onSetPayment={setPaymentStatus} />
         )}
       </div>
+
+        {editingProfile && profile && (
+          <ProfileModal profile={profile} onClose={() => setEditingProfile(false)} onSave={saveProfile} onChangePassword={changePassword} />
+        )}
 
       {authMode && (
         <AuthModal mode={authMode} setMode={(m) => { setAuthMode(m); setAuthError(""); }} onClose={() => setAuthMode(null)}
