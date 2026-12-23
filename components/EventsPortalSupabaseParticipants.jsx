@@ -956,10 +956,10 @@ export default function EventsPortal() {
         <ConfigWarning />
         <div className="flex items-start justify-between mb-8 flex-wrap gap-4">
           <div className="flex items-center gap-3 sm:gap-4 w-full">
-            <img src="/logo.png" alt="Trump Master Muenchen logo" width={512} height={491} className="w-24 sm:w-36 h-auto shrink-0" />
+            <img src="/logo.png" alt="Trump Master Muenchen logo" width={512} height={491} className="h-14 sm:h-16 w-auto shrink-0" />
             <div className="min-w-0">
-            <h1 className="text-2xl sm:text-4xl" style={{ fontFamily: "'Fraunces', serif", color: TOKENS.paper }}>Trump Master Muenchen</h1>
-            <p className="text-sm mt-1" style={{ color: TOKENS.textDim }}>What's on around the city — kept short, kept current.</p>
+            <h1 className="text-xl sm:text-4xl" style={{ fontFamily: "'Fraunces', serif", color: TOKENS.paper }}>Trump Master Muenchen</h1>
+            <p className="text-xs sm:text-sm mt-1" style={{ color: TOKENS.textDim }}>What's on around the city — kept short, kept current.</p>
           </div>
           </div>
           <div className="flex items-center flex-wrap gap-2 sm:gap-3">
