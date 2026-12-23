@@ -954,15 +954,15 @@ export default function EventsPortal() {
       <style>{`@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');`}</style>
       <div className="max-w-4xl mx-auto px-3 sm:px-5 py-6 sm:py-10">
         <ConfigWarning />
-        <div className="flex items-start justify-between mb-8 flex-wrap gap-4">
-          <div className="flex items-center gap-3 sm:gap-4 w-full">
+        <div className="flex items-center justify-between mb-8 flex-wrap sm:flex-nowrap gap-4">
+          <div className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto sm:flex-1 min-w-0">
             <img src="/logo.png" alt="Trump Master Muenchen logo" width={512} height={491} className="h-14 sm:h-16 w-auto shrink-0" />
             <div className="min-w-0">
             <h1 className="text-xl sm:text-4xl" style={{ fontFamily: "'Fraunces', serif", color: TOKENS.paper }}>Trump Master Muenchen</h1>
             <p className="text-xs sm:text-sm mt-1" style={{ color: TOKENS.textDim }}>What's on around the city — kept short, kept current.</p>
           </div>
           </div>
-          <div className="flex items-center flex-wrap gap-2 sm:gap-3">
+          <div className="flex items-center justify-end flex-wrap gap-2 sm:gap-3 w-full sm:w-auto sm:shrink-0">
             {profile ? (
               <>
                 <div className="flex items-center gap-2 text-xs px-3 py-2 rounded-full" style={{ border: `1px solid ${TOKENS.hairline}`, color: TOKENS.paper }}>
