@@ -163,9 +163,16 @@ function ConfigWarning() {
 /* ------------------------------------------------------------------ */
 
 function AuthModal({ mode, setMode, onClose, onLogin, onSignup, error, busy }) {
-  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [form, setForm] = useState({ name: "", email: "", password: "", whatsapp: "" });
+  const [phoneError, setPhoneError] = useState("");
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
-  const submit = () => (mode === "login" ? onLogin(form.email.trim(), form.password) : onSignup(form.name.trim(), form.email.trim(), form.password));
+  const submit = () => {
+    if (mode === "login") return onLogin(form.email.trim(), form.password);
+    const number = normalizeWhatsapp(form.whatsapp);
+    if (!number) return setPhoneError("Enter your WhatsApp number with country code, for example +49 151 12345678.");
+    setPhoneError("");
+    return onSignup(form.name.trim(), form.email.trim(), form.password, number);
+  };
 
   return (
     <Modal onClose={onClose}>
@@ -177,8 +184,12 @@ function AuthModal({ mode, setMode, onClose, onLogin, onSignup, error, busy }) {
         {mode === "signup" && (
           <Field label="Full name"><input value={form.name} onChange={set("name")} className="px-3 py-2 rounded text-sm outline-none" style={inputStyle} placeholder="Jamie Rivera" /></Field>
         )}
+        {mode === "signup" && (
+          <Field label="WhatsApp / mobile number (required)"><input value={form.whatsapp} onChange={set("whatsapp")} type="tel" autoComplete="tel" className="px-3 py-2 rounded text-sm outline-none" style={inputStyle} placeholder="+49 151 12345678" /></Field>
+        )}
         <Field label="Email"><input value={form.email} onChange={set("email")} type="email" className="px-3 py-2 rounded text-sm outline-none" style={inputStyle} placeholder="you@example.com" /></Field>
         <Field label="Password"><input value={form.password} onChange={set("password")} type="password" className="px-3 py-2 rounded text-sm outline-none" style={inputStyle} placeholder="At least 6 characters" /></Field>
+        {mode === "signup" && phoneError && <p role="alert" className="text-xs" style={{ color: TOKENS.danger }}>{phoneError}</p>}
         {error && <p className="text-xs" style={{ color: TOKENS.danger }}>{error}</p>}
         <button onClick={submit} disabled={busy} className="mt-1 py-2.5 rounded-full text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60" style={{ backgroundColor: TOKENS.amber, color: TOKENS.ink }}>
           {busy && <Loader2 size={14} className="animate-spin" />} {mode === "login" ? "Sign in" : "Sign up"}
@@ -418,6 +429,7 @@ function BrowseView({ events, seatCounts, myRegisteredIds, myPaidIds, currentUse
       {registeringEv && (
         <ParticipantsModal
           ev={registeringEv}
+          initialWhatsapp={currentUser?.whatsapp_number || ""}
           busy={regBusy}
           onClose={() => setRegisteringEv(null)}
           onSubmit={async (participants, whatsapp) => {
@@ -724,10 +736,10 @@ export default function EventsPortal() {
     finally { setAuthBusy(false); }
   };
 
-  const handleSignup = async (name, email, password) => {
+  const handleSignup = async (name, email, password, whatsapp) => {
     setAuthBusy(true); setAuthError("");
     try {
-      const data = await sbAuth("signup", { email, password, data: { name } });
+      const data = await sbAuth("signup", { email, password, data: { name, whatsapp_number: whatsapp } });
       if (data.access_token) {
         const newSession = { access_token: data.access_token, refresh_token: data.refresh_token, user_id: data.user.id };
         setSession(newSession);
@@ -737,7 +749,7 @@ export default function EventsPortal() {
         setAuthMode(null);
         setView("browse");
       } else {
-        setAuthError("Check your email to confirm your account, then sign in.");
+        setAuthError("Account created, but we couldn't sign you in automatically. Please contact the organiser.");
         setAuthMode("login");
       }
     } catch (e) { setAuthError(e.message); }
