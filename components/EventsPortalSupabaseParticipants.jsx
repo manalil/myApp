@@ -287,11 +287,12 @@ function PaymentStatus({ registration, eventTitle }) {
     return <p className="text-xs font-semibold mt-1" style={{ color: TOKENS.teal }}>Fee paid. Your team access is activated.</p>;
   }
   return (
-    <div className="text-xs mt-2 p-3 rounded flex flex-col gap-1" style={{ color: TOKENS.paper, backgroundColor: `${TOKENS.amber}22`, border: `2px solid ${TOKENS.amber}` }}>
+    <div className="w-full min-w-0 text-xs mt-2 p-2.5 sm:p-3 rounded flex flex-col gap-1" style={{ color: TOKENS.paper, backgroundColor: `${TOKENS.amber}22`, border: `2px solid ${TOKENS.amber}` }}>
       <p className="self-start text-sm font-bold uppercase tracking-wide px-3 py-1 rounded-full" style={{ backgroundColor: TOKENS.amber, color: TOKENS.ink }}>Payment Pending</p>
       <p>Your team is registered, but the participation fee has not yet been received.</p>
       <p>Please complete your payment using the following email address:</p>
-      <p className="font-semibold break-all select-all">PayPal: {PAYPAL_EMAIL}</p>
+      <p className="font-semibold">PayPal:</p>
+      <p className="font-semibold whitespace-nowrap overflow-x-auto select-all">{PAYPAL_EMAIL}</p>
       <p>Once payment has been received and confirmed, your team access will be activated.</p>
       <p style={{ color: TOKENS.textDim }}>Add your name and “{eventTitle}” to the payment note.</p>
     </div>
@@ -318,7 +319,7 @@ function EventCard({ ev, registered, paid, seatsTaken, currentUser, onRegister, 
   const color = CATEGORY_COLOR[ev.category];
   const full = ev.capacity != null && seatsTaken >= ev.capacity;
   return (
-    <div className="flex flex-wrap sm:flex-nowrap gap-3 sm:gap-4 p-3 sm:p-4 rounded-lg" style={{ backgroundColor: TOKENS.inkSoft, border: `1px solid ${TOKENS.hairline}` }}>
+    <div className="flex flex-wrap gap-3 sm:gap-4 p-3 sm:p-4 rounded-lg" style={{ backgroundColor: TOKENS.inkSoft, border: `1px solid ${TOKENS.hairline}` }}>
       <StubBadge iso={ev.date} />
       <div className="flex-1 min-w-0 flex flex-col justify-center gap-1.5">
         <div className="flex items-center gap-2 flex-wrap">
@@ -336,7 +337,6 @@ function EventCard({ ev, registered, paid, seatsTaken, currentUser, onRegister, 
           <span className="text-xs" style={{ color: TOKENS.textDim }}>{seatsTaken}{ev.capacity != null ? ` / ${ev.capacity}` : ""} going</span>
           <span className="flex items-center gap-1.5 text-xs" style={{ color: TOKENS.paper }}><Users size={13} style={{ color }} /> {ev.team_size > 1 ? `Team of ${ev.team_size}` : "Individual"}</span>
         </div>
-        {registered && !paid && <PaymentStatus registration={{ payment_status: "due" }} eventTitle={ev.title} />}
       </div>
       {registered ? (
         <span className="w-full sm:w-auto justify-center self-center shrink-0 px-4 py-2 rounded-full text-sm font-semibold flex items-center gap-1.5" style={{ color: TOKENS.textDim, border: `1px solid ${TOKENS.hairline}` }}>
@@ -347,6 +347,7 @@ function EventCard({ ev, registered, paid, seatsTaken, currentUser, onRegister, 
           {full ? "Full" : currentUser ? "Register" : "Sign in to register"} <ArrowUpRight size={14} />
         </button>
       )}
+      {registered && !paid && <PaymentStatus registration={{ payment_status: "due" }} eventTitle={ev.title} />}
     </div>
   );
 }
@@ -469,7 +470,7 @@ function MyTicketsView({ userName, events, myRegs, onCancel, onUpdateParticipant
   return (
     <div className="flex flex-col gap-3">
       {mine.map(({ r, ev }) => (
-        <div key={r.id} className="flex flex-wrap sm:flex-nowrap gap-3 sm:gap-4 p-3 sm:p-4 rounded-lg" style={{ backgroundColor: TOKENS.inkSoft, border: `1px solid ${TOKENS.hairline}` }}>
+        <div key={r.id} className="flex flex-wrap gap-3 sm:gap-4 p-3 sm:p-4 rounded-lg" style={{ backgroundColor: TOKENS.inkSoft, border: `1px solid ${TOKENS.hairline}` }}>
           <StubBadge iso={ev.date} />
           <div className="flex-1 min-w-0 flex flex-col justify-center gap-1">
             <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full tracking-wide w-fit" style={{ backgroundColor: `${CATEGORY_COLOR[ev.category]}22`, color: CATEGORY_COLOR[ev.category] }}>{ev.category}</span>
@@ -481,9 +482,9 @@ function MyTicketsView({ userName, events, myRegs, onCancel, onUpdateParticipant
               <button onClick={() => setEditingReg({ r, ev })} className="underline ml-1" style={{ color: TOKENS.amber }}>edit</button>
             </span>
             <span className="text-xs" style={{ color: TOKENS.textDim }}>WhatsApp: {r.whatsapp_number || "not added yet"}</span>
-            <PaymentStatus registration={r} eventTitle={ev.title} />
           </div>
           <button onClick={() => onCancel(ev.id)} className="w-full sm:w-auto self-center shrink-0 px-4 py-2 rounded-full text-sm font-semibold" style={{ color: TOKENS.danger, border: `1px solid ${TOKENS.danger}55` }}>Cancel</button>
+          <PaymentStatus registration={r} eventTitle={ev.title} />
         </div>
       ))}
 
