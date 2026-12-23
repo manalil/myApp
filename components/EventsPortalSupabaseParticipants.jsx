@@ -282,6 +282,24 @@ function ParticipantsModal({ ev, initial = [], initialWhatsapp = "", userName = 
   );
 }
 
+function CopyButton({ text }) {
+  const [label, setLabel] = useState("Copy");
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setLabel("Copied ✓");
+    } catch {
+      setLabel("Press and hold the address to copy");
+    }
+    setTimeout(() => setLabel("Copy"), 2500);
+  };
+  return (
+    <button type="button" onClick={copy} aria-live="polite" className="self-start text-xs font-semibold px-4 py-2 rounded-full" style={{ backgroundColor: TOKENS.amber, color: TOKENS.ink }}>
+      {label}
+    </button>
+  );
+}
+
 function PaymentStatus({ registration, eventTitle }) {
   if (registration.payment_status === "paid") {
     return <p className="text-xs font-semibold mt-1" style={{ color: TOKENS.teal }}>Fee paid. Your team access is activated.</p>;
@@ -293,6 +311,7 @@ function PaymentStatus({ registration, eventTitle }) {
       <p>Please complete your payment using the following email address:</p>
       <p className="font-semibold">PayPal:</p>
       <p className="font-semibold whitespace-nowrap overflow-x-auto select-all">{PAYPAL_EMAIL}</p>
+      <CopyButton text={PAYPAL_EMAIL} />
       <p>Once payment has been received and confirmed, your team access will be activated.</p>
       <p style={{ color: TOKENS.textDim }}>Add your name and “{eventTitle}” to the payment note.</p>
     </div>
