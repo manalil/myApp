@@ -163,9 +163,16 @@ function ConfigWarning() {
 /* ------------------------------------------------------------------ */
 
 function AuthModal({ mode, setMode, onClose, onLogin, onSignup, error, busy }) {
-  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [form, setForm] = useState({ name: "", email: "", password: "", whatsapp: "" });
+  const [phoneError, setPhoneError] = useState("");
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
-  const submit = () => (mode === "login" ? onLogin(form.email.trim(), form.password) : onSignup(form.name.trim(), form.email.trim(), form.password));
+  const submit = () => {
+    if (mode === "login") return onLogin(form.email.trim(), form.password);
+    const number = normalizeWhatsapp(form.whatsapp);
+    if (!number) return setPhoneError("Enter your WhatsApp number with country code, for example +49 151 12345678.");
+    setPhoneError("");
+    return onSignup(form.name.trim(), form.email.trim(), form.password, number);
+  };
 
   return (
     <Modal onClose={onClose}>
@@ -175,10 +182,14 @@ function AuthModal({ mode, setMode, onClose, onLogin, onSignup, error, busy }) {
       </div>
       <div className="flex flex-col gap-3">
         {mode === "signup" && (
-          <Field label="Full name"><input value={form.name} onChange={set("name")} className="px-3 py-2 rounded text-sm outline-none" style={inputStyle} placeholder="Jamie Rivera" /></Field>
+          <Field label="Full name"><input value={form.name} onChange={set("name")} className="px-3 py-2 rounded text-base sm:text-sm outline-none" style={inputStyle} placeholder="Jamie Rivera" /></Field>
         )}
-        <Field label="Email"><input value={form.email} onChange={set("email")} type="email" className="px-3 py-2 rounded text-sm outline-none" style={inputStyle} placeholder="you@example.com" /></Field>
-        <Field label="Password"><input value={form.password} onChange={set("password")} type="password" className="px-3 py-2 rounded text-sm outline-none" style={inputStyle} placeholder="At least 6 characters" /></Field>
+        {mode === "signup" && (
+          <Field label="WhatsApp / mobile number (required)"><input value={form.whatsapp} onChange={set("whatsapp")} type="tel" autoComplete="tel" className="px-3 py-2 rounded text-base sm:text-sm outline-none" style={inputStyle} placeholder="+49 151 12345678" /></Field>
+        )}
+        <Field label="Email"><input value={form.email} onChange={set("email")} type="email" className="px-3 py-2 rounded text-base sm:text-sm outline-none" style={inputStyle} placeholder="you@example.com" /></Field>
+        <Field label="Password"><input value={form.password} onChange={set("password")} type="password" className="px-3 py-2 rounded text-base sm:text-sm outline-none" style={inputStyle} placeholder="At least 6 characters" /></Field>
+        {mode === "signup" && phoneError && <p role="alert" className="text-xs" style={{ color: TOKENS.danger }}>{phoneError}</p>}
         {error && <p className="text-xs" style={{ color: TOKENS.danger }}>{error}</p>}
         <button onClick={submit} disabled={busy} className="mt-1 py-2.5 rounded-full text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60" style={{ backgroundColor: TOKENS.amber, color: TOKENS.ink }}>
           {busy && <Loader2 size={14} className="animate-spin" />} {mode === "login" ? "Sign in" : "Sign up"}
@@ -202,8 +213,7 @@ function normalizeWhatsapp(value) {
   return /^\+[1-9]\d{6,14}$/.test(n) ? n : null;
 }
 
-function ParticipantsModal({ ev, initial = [], initialWhatsapp = "", editing = false, onClose, onSubmit, busy }) {
-  const [whatsapp, setWhatsapp] = useState(initialWhatsapp);
+function ParticipantsModal({ ev, initial = [], initialWhatsapp = "", userName = "", editing = false, onClose, onSubmit, busy }) {
   const [error, setError] = useState("");
   const [names, setNames] = useState(initial);
   const teamSize = ev.team_size || 1;
@@ -212,11 +222,8 @@ function ParticipantsModal({ ev, initial = [], initialWhatsapp = "", editing = f
   const addRow = () => setNames((prev) => [...prev, ""]);
   const removeRow = (i) => setNames((prev) => prev.filter((_, idx) => idx !== i));
   const submit = async () => {
-    const number = normalizeWhatsapp(whatsapp);
-    if (!number) {
-      setError("Enter your WhatsApp number with country code, for example +49 151 12345678.");
-      return;
-    }
+    // The number saved at signup (or already on the registration) is kept automatically.
+    const number = normalizeWhatsapp(initialWhatsapp) || initialWhatsapp || null;
     setError("");
     try {
       await onSubmit(names.map((n) => n.trim()).filter(Boolean), number);
@@ -235,17 +242,9 @@ function ParticipantsModal({ ev, initial = [], initialWhatsapp = "", editing = f
         <button onClick={onClose} style={{ color: TOKENS.textDim }}><X size={20} /></button>
       </div>
       <div className="flex flex-col gap-3">
-        <Field label="WhatsApp number (required)">
-          <input
-            type="tel"
-            autoComplete="tel"
-            value={whatsapp}
-            onChange={(e) => { setWhatsapp(e.target.value); setError(""); }}
-            placeholder="+49 151 12345678"
-            className="px-3 py-2 rounded text-sm outline-none"
-            style={inputStyle}
-          />
-        </Field>
+        {userName && (
+          <p className="text-sm" style={{ color: TOKENS.paper }}>{editing ? "Registered as" : "Registering as"} <span className="font-semibold">{userName}</span></p>
+        )}
         <p className="text-xs" style={{ color: TOKENS.textDim }}>
           {maxExtra === 0
             ? "This event is for individual participants."
@@ -257,7 +256,7 @@ function ParticipantsModal({ ev, initial = [], initialWhatsapp = "", editing = f
               value={n}
               onChange={(e) => updateName(i, e.target.value)}
               placeholder={`Participant ${i + 1} name`}
-              className="flex-1 px-3 py-2 rounded text-sm outline-none"
+              className="flex-1 px-3 py-2 rounded text-base sm:text-sm outline-none"
               style={inputStyle}
             />
             <button onClick={() => removeRow(i)} title="Remove participant" style={{ color: TOKENS.danger }}><X size={16} /></button>
@@ -287,8 +286,8 @@ function PaymentStatus({ registration, eventTitle }) {
     return <p className="text-xs font-semibold mt-1" style={{ color: TOKENS.teal }}>Fee paid. Your team access is activated.</p>;
   }
   return (
-    <div className="text-xs mt-2 p-3 rounded flex flex-col gap-1" style={{ color: TOKENS.paper, border: `1px solid ${TOKENS.amber}` }}>
-      <p className="font-semibold" style={{ color: TOKENS.amber }}>Fee is due</p>
+    <div className="text-xs mt-2 p-3 rounded flex flex-col gap-1" style={{ color: TOKENS.paper, backgroundColor: `${TOKENS.amber}22`, border: `2px solid ${TOKENS.amber}` }}>
+      <p className="self-start text-sm font-bold uppercase tracking-wide px-3 py-1 rounded-full" style={{ backgroundColor: TOKENS.amber, color: TOKENS.ink }}>Payment Pending</p>
       <p>Your team is registered, but the participation fee has not yet been received.</p>
       <p>Please complete your payment using the following email address:</p>
       <p className="font-semibold break-all select-all">PayPal: {PAYPAL_EMAIL}</p>
@@ -298,13 +297,27 @@ function PaymentStatus({ registration, eventTitle }) {
   );
 }
 
+// Turns web addresses (https://… or www.…) in plain text into links that open in a new tab.
+function linkify(text = "") {
+  return String(text || "").split(/((?:https?:\/\/|www\.)[^\s<>"]+)/gi).map((part, i) => {
+    if (i % 2 === 0) return part;
+    const url = part.replace(/[.,;:!?)\]'”’]+$/, ""); // leave trailing punctuation outside the link
+    return (
+      <span key={i}>
+        <a href={/^www\./i.test(url) ? `https://${url}` : url} target="_blank" rel="noopener noreferrer" className="underline break-all" style={{ color: TOKENS.amber }}>{url}</a>
+        {part.slice(url.length)}
+      </span>
+    );
+  });
+}
+
 function EventCard({ ev, registered, paid, seatsTaken, currentUser, onRegister, onCancel }) {
   const { weekday } = fmtDate(ev.date);
   const dLeft = daysUntil(ev.date);
   const color = CATEGORY_COLOR[ev.category];
   const full = ev.capacity != null && seatsTaken >= ev.capacity;
   return (
-    <div className="flex gap-4 p-4 rounded-lg" style={{ backgroundColor: TOKENS.inkSoft, border: `1px solid ${TOKENS.hairline}` }}>
+    <div className="flex flex-wrap sm:flex-nowrap gap-3 sm:gap-4 p-3 sm:p-4 rounded-lg" style={{ backgroundColor: TOKENS.inkSoft, border: `1px solid ${TOKENS.hairline}` }}>
       <StubBadge iso={ev.date} />
       <div className="flex-1 min-w-0 flex flex-col justify-center gap-1.5">
         <div className="flex items-center gap-2 flex-wrap">
@@ -312,24 +325,24 @@ function EventCard({ ev, registered, paid, seatsTaken, currentUser, onRegister, 
           <span className="text-[11px]" style={{ color: TOKENS.textDim, fontFamily: "'JetBrains Mono', monospace" }}>
             {weekday} · {dLeft === 0 ? "today" : dLeft === 1 ? "tomorrow" : `in ${dLeft}d`}
           </span>
-          {registered && !paid && <span className="text-[11px] font-semibold" style={{ color: TOKENS.amber }}>Fee is due</span>}
           {full && <span className="text-[11px] font-semibold" style={{ color: TOKENS.danger }}>FULL</span>}
         </div>
         <h3 className="text-lg leading-snug" style={{ fontFamily: "'Fraunces', serif", color: TOKENS.paper }}>{ev.title}</h3>
-        <p className="text-sm leading-relaxed" style={{ color: TOKENS.textDim }}>{ev.blurb}</p>
+        <p className="text-sm leading-relaxed whitespace-pre-line break-words" style={{ color: TOKENS.textDim }}>{linkify(ev.blurb)}</p>
         <div className="flex items-center gap-4 mt-1 flex-wrap">
           <span className="flex items-center gap-1.5 text-xs" style={{ color: TOKENS.paper }}><Clock size={13} style={{ color }} /> {ev.time?.slice(0, 5)}</span>
           <span className="flex items-center gap-1.5 text-xs" style={{ color: TOKENS.paper }}><MapPin size={13} style={{ color }} /> {ev.venue}</span>
           <span className="text-xs" style={{ color: TOKENS.textDim }}>{seatsTaken}{ev.capacity != null ? ` / ${ev.capacity}` : ""} going</span>
           <span className="flex items-center gap-1.5 text-xs" style={{ color: TOKENS.paper }}><Users size={13} style={{ color }} /> {ev.team_size > 1 ? `Team of ${ev.team_size}` : "Individual"}</span>
         </div>
+        {registered && !paid && <PaymentStatus registration={{ payment_status: "due" }} eventTitle={ev.title} />}
       </div>
       {registered ? (
-        <button onClick={() => onCancel(ev.id)} className="self-center shrink-0 px-4 py-2 rounded-full text-sm font-semibold flex items-center gap-1.5" style={{ color: TOKENS.textDim, border: `1px solid ${TOKENS.hairline}` }}>
+        <span className="w-full sm:w-auto justify-center self-center shrink-0 px-4 py-2 rounded-full text-sm font-semibold flex items-center gap-1.5" style={{ color: TOKENS.textDim, border: `1px solid ${TOKENS.hairline}` }}>
           <CheckCircle2 size={14} style={{ color: TOKENS.teal }} /> Registered
-        </button>
+        </span>
       ) : (
-        <button onClick={() => onRegister(ev.id)} disabled={full} className="self-center shrink-0 px-4 py-2 rounded-full text-sm font-semibold flex items-center gap-1.5 disabled:opacity-40" style={{ backgroundColor: color, color: TOKENS.ink }}>
+        <button onClick={() => onRegister(ev.id)} disabled={full} className="w-full sm:w-auto justify-center self-center shrink-0 px-4 py-2 rounded-full text-sm font-semibold flex items-center gap-1.5 disabled:opacity-40" style={{ backgroundColor: color, color: TOKENS.ink }}>
           {full ? "Full" : currentUser ? "Register" : "Sign in to register"} <ArrowUpRight size={14} />
         </button>
       )}
@@ -379,7 +392,7 @@ function BrowseView({ events, seatCounts, myRegisteredIds, myPaidIds, currentUse
       <div className="flex flex-col gap-3 mb-8">
         <div className="flex items-center gap-2 px-3 py-2.5 rounded-full" style={{ backgroundColor: TOKENS.inkSoft, border: `1px solid ${TOKENS.hairline}` }}>
           <Search size={16} style={{ color: TOKENS.textDim }} />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search events or venues" className="flex-1 bg-transparent outline-none text-sm" style={{ color: TOKENS.paper }} />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search events or venues" className="flex-1 bg-transparent outline-none text-base sm:text-sm" style={{ color: TOKENS.paper }} />
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           {CATEGORIES.map((c) => {
@@ -418,6 +431,8 @@ function BrowseView({ events, seatCounts, myRegisteredIds, myPaidIds, currentUse
       {registeringEv && (
         <ParticipantsModal
           ev={registeringEv}
+          initialWhatsapp={currentUser?.whatsapp_number || ""}
+          userName={currentUser?.name || ""}
           busy={regBusy}
           onClose={() => setRegisteringEv(null)}
           onSubmit={async (participants, whatsapp) => {
@@ -435,7 +450,7 @@ function BrowseView({ events, seatCounts, myRegisteredIds, myPaidIds, currentUse
   );
 }
 
-function MyTicketsView({ events, myRegs, onCancel, onUpdateParticipants }) {
+function MyTicketsView({ userName, events, myRegs, onCancel, onUpdateParticipants }) {
   const [editingReg, setEditingReg] = useState(null); // { r, ev }
   const [busy, setBusy] = useState(false);
 
@@ -453,7 +468,7 @@ function MyTicketsView({ events, myRegs, onCancel, onUpdateParticipants }) {
   return (
     <div className="flex flex-col gap-3">
       {mine.map(({ r, ev }) => (
-        <div key={r.id} className="flex gap-4 p-4 rounded-lg" style={{ backgroundColor: TOKENS.inkSoft, border: `1px solid ${TOKENS.hairline}` }}>
+        <div key={r.id} className="flex flex-wrap sm:flex-nowrap gap-3 sm:gap-4 p-3 sm:p-4 rounded-lg" style={{ backgroundColor: TOKENS.inkSoft, border: `1px solid ${TOKENS.hairline}` }}>
           <StubBadge iso={ev.date} />
           <div className="flex-1 min-w-0 flex flex-col justify-center gap-1">
             <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full tracking-wide w-fit" style={{ backgroundColor: `${CATEGORY_COLOR[ev.category]}22`, color: CATEGORY_COLOR[ev.category] }}>{ev.category}</span>
@@ -467,7 +482,7 @@ function MyTicketsView({ events, myRegs, onCancel, onUpdateParticipants }) {
             <span className="text-xs" style={{ color: TOKENS.textDim }}>WhatsApp: {r.whatsapp_number || "not added yet"}</span>
             <PaymentStatus registration={r} eventTitle={ev.title} />
           </div>
-          <button onClick={() => onCancel(ev.id)} className="self-center shrink-0 px-4 py-2 rounded-full text-sm font-semibold" style={{ color: TOKENS.danger, border: `1px solid ${TOKENS.danger}55` }}>Cancel</button>
+          <button onClick={() => onCancel(ev.id)} className="w-full sm:w-auto self-center shrink-0 px-4 py-2 rounded-full text-sm font-semibold" style={{ color: TOKENS.danger, border: `1px solid ${TOKENS.danger}55` }}>Cancel</button>
         </div>
       ))}
 
@@ -477,6 +492,7 @@ function MyTicketsView({ events, myRegs, onCancel, onUpdateParticipants }) {
           initial={editingReg.r.participants || []}
           initialWhatsapp={editingReg.r.whatsapp_number || ""}
           editing
+          userName={userName}
           busy={busy}
           onClose={() => setEditingReg(null)}
           onSubmit={async (participants, whatsapp) => {
@@ -514,22 +530,22 @@ function EventFormModal({ initial, onClose, onSave, busy }) {
         <button onClick={onClose} style={{ color: TOKENS.textDim }}><X size={20} /></button>
       </div>
       <div className="flex flex-col gap-3">
-        <Field label="Title"><input value={form.title} onChange={set("title")} className="px-3 py-2 rounded text-sm outline-none" style={inputStyle} /></Field>
-        <div className="flex gap-3">
-          <Field label="Date"><input type="date" value={form.date} onChange={set("date")} className="px-3 py-2 rounded text-sm outline-none w-full" style={inputStyle} /></Field>
-          <Field label="Time"><input type="time" value={form.time} onChange={set("time")} className="px-3 py-2 rounded text-sm outline-none w-full" style={inputStyle} /></Field>
+        <Field label="Title"><input value={form.title} onChange={set("title")} className="px-3 py-2 rounded text-base sm:text-sm outline-none" style={inputStyle} /></Field>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <Field label="Date"><input type="date" value={form.date} onChange={set("date")} className="px-3 py-2 rounded text-base sm:text-sm outline-none w-full" style={inputStyle} /></Field>
+          <Field label="Time"><input type="time" value={form.time} onChange={set("time")} className="px-3 py-2 rounded text-base sm:text-sm outline-none w-full" style={inputStyle} /></Field>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-col sm:flex-row gap-3">
           <Field label="Category">
-            <select value={form.category} onChange={set("category")} className="px-3 py-2 rounded text-sm outline-none w-full" style={inputStyle}>
+            <select value={form.category} onChange={set("category")} className="px-3 py-2 rounded text-base sm:text-sm outline-none w-full" style={inputStyle}>
               {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </Field>
-          <Field label="Capacity (blank = unlimited)"><input type="number" min="0" value={form.capacity ?? ""} onChange={set("capacity")} className="px-3 py-2 rounded text-sm outline-none w-full" style={inputStyle} /></Field>
+          <Field label="Capacity (blank = unlimited)"><input type="number" min="0" value={form.capacity ?? ""} onChange={set("capacity")} className="px-3 py-2 rounded text-base sm:text-sm outline-none w-full" style={inputStyle} /></Field>
         </div>
-        <Field label="Participants per team (including the person registering)"><input type="number" min="1" step="1" value={form.team_size ?? 1} onChange={set("team_size")} className="px-3 py-2 rounded text-sm outline-none" style={inputStyle} /></Field>
-        <Field label="Venue"><input value={form.venue} onChange={set("venue")} className="px-3 py-2 rounded text-sm outline-none" style={inputStyle} /></Field>
-        <Field label="Description"><textarea rows={2} value={form.blurb || ""} onChange={set("blurb")} className="px-3 py-2 rounded text-sm outline-none resize-none" style={inputStyle} /></Field>
+        <Field label="Participants per team (including the person registering)"><input type="number" min="1" step="1" value={form.team_size ?? 1} onChange={set("team_size")} className="px-3 py-2 rounded text-base sm:text-sm outline-none" style={inputStyle} /></Field>
+        <Field label="Venue"><input value={form.venue} onChange={set("venue")} className="px-3 py-2 rounded text-base sm:text-sm outline-none" style={inputStyle} /></Field>
+        <Field label="Description"><textarea rows={2} value={form.blurb || ""} onChange={set("blurb")} className="px-3 py-2 rounded text-base sm:text-sm outline-none resize-none" style={inputStyle} /></Field>
         <button onClick={submit} disabled={busy} className="mt-1 py-2.5 rounded-full text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60" style={{ backgroundColor: TOKENS.amber, color: TOKENS.ink }}>
           {busy && <Loader2 size={14} className="animate-spin" />} {initial ? "Save changes" : "Publish event"}
         </button>
@@ -553,7 +569,7 @@ function RegistrantsModal({ ev, rows, onClose, onRemove, onSetPayment }) {
       ) : (
         <div className="flex flex-col gap-2">
           {rows.map((r) => (
-            <div key={r.id} className="flex items-center justify-between px-3 py-2.5 rounded" style={{ backgroundColor: TOKENS.ink, border: `1px solid ${TOKENS.hairline}` }}>
+            <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded" style={{ backgroundColor: TOKENS.ink, border: `1px solid ${TOKENS.hairline}` }}>
               <div>
                 <p className="text-sm" style={{ color: TOKENS.paper }}>{r.profiles?.name}</p>
                 <p className="text-xs" style={{ color: TOKENS.textDim }}>{r.profiles?.email}</p>
@@ -567,7 +583,7 @@ function RegistrantsModal({ ev, rows, onClose, onRemove, onSetPayment }) {
                 )}
               </div>
               <button onClick={() => onSetPayment(r.id, r.payment_status === "paid" ? "due" : "paid")} className="ml-auto mr-3 text-xs px-3 py-1.5 rounded-full shrink-0" style={{ color: r.payment_status === "paid" ? TOKENS.teal : TOKENS.amber, border: `1px solid ${TOKENS.hairline}` }}>
-                {r.payment_status === "paid" ? "Paid (undo)" : "Fee is due: mark paid"}
+                {r.payment_status === "paid" ? "Paid (undo)" : "Money Received"}
               </button>
               <button onClick={() => onRemove(r.id)} title="Remove registrant" style={{ color: TOKENS.danger }}><X size={16} /></button>
             </div>
@@ -606,13 +622,13 @@ function AdminView({ events, seatCounts, fetchRegistrants, onAdd, onUpdate, onDe
           const count = seatCounts[ev.id] || 0;
           const color = CATEGORY_COLOR[ev.category];
           return (
-            <div key={ev.id} className="flex items-center gap-4 p-3.5 rounded-lg" style={{ backgroundColor: TOKENS.inkSoft, border: `1px solid ${TOKENS.hairline}` }}>
+            <div key={ev.id} className="flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-4 p-3.5 rounded-lg" style={{ backgroundColor: TOKENS.inkSoft, border: `1px solid ${TOKENS.hairline}` }}>
               <div className="w-14 shrink-0 text-center">
                 <div className="text-[10px] font-semibold" style={{ color: TOKENS.textDim }}>{fmtDate(ev.date).month}</div>
                 <div className="text-lg font-bold" style={{ fontFamily: "'Fraunces', serif", color: TOKENS.paper }}>{fmtDate(ev.date).day}</div>
               </div>
               <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0" style={{ backgroundColor: `${color}22`, color }}>{ev.category}</span>
-              <div className="flex-1 min-w-0"><p className="text-sm truncate" style={{ color: TOKENS.paper }}>{ev.title}</p><p className="text-xs truncate" style={{ color: TOKENS.textDim }}>{ev.venue} · {ev.time?.slice(0, 5)}</p></div>
+              <div className="flex-1 min-w-[9rem]"><p className="text-sm truncate" style={{ color: TOKENS.paper }}>{ev.title}</p><p className="text-xs truncate" style={{ color: TOKENS.textDim }}>{ev.venue} · {ev.time?.slice(0, 5)}</p></div>
               <button onClick={() => openRegistrants(ev)} className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full shrink-0" style={{ color: TOKENS.paper, border: `1px solid ${TOKENS.hairline}` }}><Users size={13} /> {count}{ev.capacity != null ? `/${ev.capacity}` : ""}</button>
               <button onClick={() => setEditing(ev)} className="shrink-0" style={{ color: TOKENS.textDim }}><Pencil size={16} /></button>
               <button onClick={() => onDelete(ev.id)} className="shrink-0" style={{ color: TOKENS.danger }}><Trash2 size={16} /></button>
@@ -724,10 +740,10 @@ export default function EventsPortal() {
     finally { setAuthBusy(false); }
   };
 
-  const handleSignup = async (name, email, password) => {
+  const handleSignup = async (name, email, password, whatsapp) => {
     setAuthBusy(true); setAuthError("");
     try {
-      const data = await sbAuth("signup", { email, password, data: { name } });
+      const data = await sbAuth("signup", { email, password, data: { name, whatsapp_number: whatsapp } });
       if (data.access_token) {
         const newSession = { access_token: data.access_token, refresh_token: data.refresh_token, user_id: data.user.id };
         setSession(newSession);
@@ -737,7 +753,7 @@ export default function EventsPortal() {
         setAuthMode(null);
         setView("browse");
       } else {
-        setAuthError("Check your email to confirm your account, then sign in.");
+        setAuthError("Account created, but we couldn't sign you in automatically. Please contact the organiser.");
         setAuthMode("login");
       }
     } catch (e) { setAuthError(e.message); }
@@ -793,6 +809,15 @@ export default function EventsPortal() {
 
   const myRegisteredIds = useMemo(() => new Set(myRegs.map((r) => r.event_id)), [myRegs]);
 
+  // Refresh payment status when the user comes back to the tab, and every 30 seconds.
+  useEffect(() => {
+    if (!token || !profile?.id) return;
+    const refresh = () => { loadMyRegs(token, profile.id).catch(console.error); };
+    const timer = setInterval(refresh, 30000);
+    window.addEventListener("focus", refresh);
+    return () => { clearInterval(timer); window.removeEventListener("focus", refresh); };
+  }, [token, profile?.id, loadMyRegs]);
+
   const myPaidIds = useMemo(() => new Set(myRegs.filter((r) => r.payment_status === "paid").map((r) => r.event_id)), [myRegs]);
 
   if (loading) {
@@ -806,14 +831,14 @@ export default function EventsPortal() {
   return (
     <div className="w-full min-h-screen" style={{ backgroundColor: TOKENS.ink, fontFamily: "Inter, sans-serif" }}>
       <style>{`@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');`}</style>
-      <div className="max-w-4xl mx-auto px-5 py-10">
+      <div className="max-w-4xl mx-auto px-3 sm:px-5 py-6 sm:py-10">
         <ConfigWarning />
         <div className="flex items-start justify-between mb-8 flex-wrap gap-4">
           <div>
-            <h1 className="text-4xl" style={{ fontFamily: "'Fraunces', serif", color: TOKENS.paper }}>Trump Master Muenchen</h1>
+            <h1 className="text-2xl sm:text-4xl" style={{ fontFamily: "'Fraunces', serif", color: TOKENS.paper }}>Trump Master Muenchen</h1>
             <p className="text-sm mt-1" style={{ color: TOKENS.textDim }}>What's on around the city — kept short, kept current.</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center flex-wrap gap-2 sm:gap-3">
             {profile ? (
               <>
                 <div className="flex items-center gap-2 text-xs px-3 py-2 rounded-full" style={{ border: `1px solid ${TOKENS.hairline}`, color: TOKENS.paper }}>
@@ -841,7 +866,7 @@ export default function EventsPortal() {
             onRegister={registerForEvent} onCancel={cancelRegistration}
             onNeedAuth={() => { setAuthMode("login"); setAuthError(""); }} />
         )}
-        {view === "mine" && profile && <MyTicketsView events={events} myRegs={myRegs} onCancel={cancelRegistration} onUpdateParticipants={updateParticipants} />}
+        {view === "mine" && profile && <MyTicketsView userName={profile?.name || ""} events={events} myRegs={myRegs} onCancel={cancelRegistration} onUpdateParticipants={updateParticipants} />}
         {view === "admin" && profile?.role === "admin" && (
           <AdminView events={events} seatCounts={seatCounts} profileCount={profileCount}
             fetchRegistrants={fetchRegistrants} onAdd={addEvent} onUpdate={updateEvent}
