@@ -203,7 +203,8 @@ function AuthModal({ mode, setMode, onClose, onLogin, onSignup, error, busy }) {
           {mode === "login" ? <>New here? <button className="underline" onClick={() => setMode("signup")}>Create an account</button></>
             : <>Already registered? <button className="underline" onClick={() => setMode("login")}>Sign in</button></>}
         </p>
-        {mode === "login" && <ContactAdmin label="Forgot your password? Contact the admin:" />}
+        {mode === "login" && <ForgotPassword email={form.email} />}
+        {mode === "login" && <ContactAdmin label="Still stuck? Contact the admin:" />}
       </div>
     </Modal>
   );
@@ -217,6 +218,80 @@ function AuthModal({ mode, setMode, onClose, onLogin, onSignup, error, busy }) {
 function normalizeWhatsapp(value) {
   const n = value.replace(/\(0\)/g, "").replace(/[\s\-().]/g, "").replace(/^00/, "+");
   return /^\+[1-9]\d{6,14}$/.test(n) ? n : null;
+}
+
+// Sends Supabase's password reset email. The link in it brings the user back to this page.
+function ForgotPassword({ email }) {
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    if (!email.trim()) return setNote("Type your email address above first.");
+    setBusy(true);
+    try {
+      const back = window.location.origin + window.location.pathname;
+      await sbAuth(`recover?redirect_to=${encodeURIComponent(back)}`, { email: email.trim() });
+      setNote("If that address has an account, a reset link is on its way. Check your spam folder too.");
+    } catch (e) {
+      setNote(`Couldn't send the email: ${e.message}`);
+    }
+    setBusy(false);
+  };
+  return (
+    <div className="flex flex-col items-center gap-1 text-xs text-center">
+      <button type="button" onClick={send} disabled={busy} className="underline py-1 disabled:opacity-60" style={{ color: TOKENS.amber }}>Forgot password? Email me a reset link</button>
+      {note && <p role="alert" style={{ color: TOKENS.textDim }}>{note}</p>}
+    </div>
+  );
+}
+
+// Shown when the page is opened from a reset email.
+function ResetPasswordModal({ token, onClose }) {
+  const [pw, setPw] = useState("");
+  const [repeat, setRepeat] = useState("");
+  const [message, setMessage] = useState("");
+  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    if (pw.length < 6) return setMessage("The new password needs at least 6 characters.");
+    if (pw !== repeat) return setMessage("The passwords don't match.");
+    setBusy(true);
+    try {
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+        method: "PUT",
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ password: pw }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.msg || data?.message || `Request failed (${res.status})`);
+      }
+      setDone(true);
+      setMessage("Password changed. Close this window and sign in with your new password.");
+    } catch (e) {
+      setMessage(`Couldn't change your password: ${e.message}`);
+    }
+    setBusy(false);
+  };
+  return (
+    <Modal onClose={onClose}>
+      <div className="flex items-center justify-between mb-5">
+        <h2 className="text-xl" style={{ fontFamily: "'Fraunces', serif", color: TOKENS.paper }}>Choose a new password</h2>
+        <button onClick={onClose} style={{ color: TOKENS.textDim }}><X size={20} /></button>
+      </div>
+      <div className="flex flex-col gap-3">
+        {!done && (
+          <>
+            <Field label="New password"><input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} className="px-3 py-2 rounded text-base sm:text-sm outline-none" style={inputStyle} /></Field>
+            <Field label="Repeat new password"><input type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} className="px-3 py-2 rounded text-base sm:text-sm outline-none" style={inputStyle} /></Field>
+          </>
+        )}
+        {message && <p role="alert" className="text-xs" style={{ color: done ? TOKENS.teal : TOKENS.danger }}>{message}</p>}
+        <button onClick={done ? onClose : save} disabled={busy} className="py-2.5 rounded-full text-sm font-semibold disabled:opacity-60" style={{ backgroundColor: TOKENS.amber, color: TOKENS.ink }}>
+          {done ? "Close" : busy ? "Saving…" : "Save new password"}
+        </button>
+      </div>
+    </Modal>
+  );
 }
 
 function ContactAdmin({ label = "Questions? Contact the admin:" }) {
@@ -936,6 +1011,22 @@ export default function EventsPortal() {
   }, [token, profile?.id, loadMyRegs]);
 
   const [editingProfile, setEditingProfile] = useState(false);
+  const [recoveryToken, setRecoveryToken] = useState(null);
+
+  useEffect(() => {
+    const readLink = () => {
+      const params = new URLSearchParams(window.location.hash.slice(1));
+      const isReset = params.get("type") === "recovery" && params.get("access_token");
+      if (!isReset && !params.get("error_description")) return;
+      if (isReset) setRecoveryToken(params.get("access_token"));
+      else window.alert(`${params.get("error_description")}. Please request a new reset link.`);
+      // Remove the token from the address bar and history.
+      window.history.replaceState(null, "", window.location.pathname);
+    };
+    readLink();
+    window.addEventListener("hashchange", readLink);
+    return () => window.removeEventListener("hashchange", readLink);
+  }, []);
 
   const saveProfile = async (name, whatsapp) => {
     await sb("rpc/update_my_profile", { method: "POST", token, body: { new_name: name, new_whatsapp: whatsapp } });
@@ -1022,6 +1113,8 @@ export default function EventsPortal() {
           <ContactAdmin />
         </footer>
       </div>
+
+        {recoveryToken && <ResetPasswordModal token={recoveryToken} onClose={() => setRecoveryToken(null)} />}
 
         {editingProfile && profile && (
           <ProfileModal profile={profile} onClose={() => setEditingProfile(false)} onSave={saveProfile} onChangePassword={changePassword} />
