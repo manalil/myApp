@@ -522,7 +522,7 @@ function EventCard({ ev, registered, paid, seatsTaken, currentUser, onRegister, 
         <div className="flex items-center gap-4 mt-1 flex-wrap">
           <span className="flex items-center gap-1.5 text-xs" style={{ color: TOKENS.paper }}><Clock size={13} style={{ color }} /> {ev.time?.slice(0, 5)}</span>
           <span className="flex items-center gap-1.5 text-xs" style={{ color: TOKENS.paper }}><MapPin size={13} style={{ color }} /> {ev.venue}</span>
-          <span className="text-xs" style={{ color: TOKENS.textDim }}>{seatsTaken}{ev.capacity != null ? ` / ${ev.capacity}` : ""} going</span>
+          {currentUser?.role === "admin" && <span className="text-xs" style={{ color: TOKENS.textDim }}>{seatsTaken}{ev.capacity != null ? ` / ${ev.capacity}` : ""} going</span>}
           <span className="flex items-center gap-1.5 text-xs" style={{ color: TOKENS.paper }}><Users size={13} style={{ color }} /> {ev.team_size > 1 ? `Team of ${ev.team_size}` : "Individual"}</span>
         </div>
       </div>
