@@ -786,11 +786,29 @@ function RegistrantsModal({ ev, rows, onClose, onRemove, onSetPayment }) {
   );
 }
 
-function AdminView({ events, seatCounts, fetchRegistrants, onAdd, onUpdate, onDelete, onRemoveRegistrant, onSetPayment, profileCount }) {
+// Builds a CSV that Excel opens directly (UTF-8 with BOM, semicolons as used by German Excel).
+function toCsv(rows) {
+  const cell = (value) => {
+    let v = String(value ?? "");
+    if (/^\+\d+$/.test(v)) return `"=""${v}"""`; // keep the + on phone numbers
+    if (/^[=+\-@\t\r]/.test(v)) v = `'${v}`; // stop user text running as a formula
+    return `"${v.replace(/"/g, '""')}"`;
+  };
+  return "\uFEFF" + rows.map((row) => row.map(cell).join(";")).join("\r\n");
+}
+
+function AdminView({ onExport, events, seatCounts, fetchRegistrants, onAdd, onUpdate, onDelete, onRemoveRegistrant, onSetPayment, profileCount }) {
   const [editing, setEditing] = useState(null);
   const [viewingRegs, setViewingRegs] = useState(null);
   const [regRows, setRegRows] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  const exportExcel = async () => {
+    setExporting(true);
+    try { await onExport(); } catch (e) { window.alert(`Export failed: ${e.message}`); }
+    setExporting(false);
+  };
 
   const sorted = [...events].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const totalRegs = Object.values(seatCounts).reduce((a, b) => a + b, 0);
@@ -802,11 +820,14 @@ function AdminView({ events, seatCounts, fetchRegistrants, onAdd, onUpdate, onDe
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between flex-wrap gap-3 mb-6">
         <div>
           <h2 className="text-2xl" style={{ fontFamily: "'Fraunces', serif", color: TOKENS.paper }}>Admin console</h2>
           <p className="text-xs mt-1" style={{ color: TOKENS.textDim }}>{events.length} events · {totalRegs} total registrations · {profileCount} clients</p>
         </div>
+        <button onClick={exportExcel} disabled={exporting} className="ml-auto px-4 py-2.5 rounded-full text-sm font-semibold disabled:opacity-60" style={{ color: TOKENS.amber, border: `1px solid ${TOKENS.amber}` }}>
+          {exporting ? "Preparing…" : "Download Excel list"}
+        </button>
         <button onClick={() => setEditing("new")} className="flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold" style={{ backgroundColor: TOKENS.paper, color: TOKENS.ink }}><Plus size={16} /> New event</button>
       </div>
       <div className="flex flex-col gap-2.5">
@@ -1048,6 +1069,32 @@ export default function EventsPortal() {
     }
   };
 
+  const exportTeams = async () => {
+    const all = [];
+    // Read in pages, because Supabase limits how many rows one request returns.
+    for (let offset = 0; ; ) {
+      const page = await sb(`registrations?select=*,profiles(name,email),events(title,date)&order=event_id,id&limit=500&offset=${offset}`, { token });
+      if (!page?.length) break;
+      all.push(...page);
+      offset += page.length;
+    }
+    if (!all.length) throw new Error("There are no registrations yet.");
+    const rows = [["Event", "Date", "Registered by", "Email", "Mobile / WhatsApp", "Partners", "Payment status"]];
+    all.sort((a, b) => (a.events?.date || "").localeCompare(b.events?.date || "") || (a.profiles?.name || "").localeCompare(b.profiles?.name || ""));
+    all.forEach((r) => rows.push([
+      r.events?.title, r.events?.date?.split("-").reverse().join("."), r.profiles?.name, r.profiles?.email,
+      r.whatsapp_number, (r.participants || []).join(", "), r.payment_status === "paid" ? "Paid" : "Payment pending",
+    ]));
+    const url = URL.createObjectURL(new Blob([toCsv(rows)], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `teams-${new Date().toLocaleDateString("en-CA")}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   const myPaidIds = useMemo(() => new Set(myRegs.filter((r) => r.payment_status === "paid").map((r) => r.event_id)), [myRegs]);
 
   if (loading) {
@@ -1104,7 +1151,7 @@ export default function EventsPortal() {
         )}
         {view === "mine" && profile && <MyTicketsView userName={profile?.name || ""} events={events} myRegs={myRegs} onCancel={cancelRegistration} onUpdateParticipants={updateParticipants} />}
         {view === "admin" && profile?.role === "admin" && (
-          <AdminView events={events} seatCounts={seatCounts} profileCount={profileCount}
+          <AdminView onExport={exportTeams} events={events} seatCounts={seatCounts} profileCount={profileCount}
             fetchRegistrants={fetchRegistrants} onAdd={addEvent} onUpdate={updateEvent}
             onDelete={deleteEvent} onRemoveRegistrant={removeRegistrant} onSetPayment={setPaymentStatus} />
         )}
